@@ -1,0 +1,11 @@
+.DS_Store
+.idea/
+.vscode/
+node_modules/
+# tsc output, bundled into dist/ by ncc; dist/ itself is committed (actions run it as is).
+lib/
+coverage/
+*.tsbuildinfo
+*.log
+.env
+.env.*
