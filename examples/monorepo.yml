@@ -1,0 +1,55 @@
+# One application per folder under apps/ (each with its opngw.yaml and connected to this repository
+# with that path). A job per changed application; the ids are repository variables
+# OPNGW_APP_<NAME> (e.g. OPNGW_APP_SHOP). A closed pull request removes every application's preview.
+name: deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+
+permissions:
+  contents: read
+  id-token: write
+  pull-requests: write
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      apps: ${{ steps.diff.outputs.apps }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: diff
+        env:
+          BEFORE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          CLOSED: ${{ github.event.action == 'closed' }}
+        run: |
+          all=$(ls -d apps/*/ | xargs -n1 basename)
+          if [ "$CLOSED" = true ] || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            apps=$all
+          else
+            apps=$(git diff --name-only "$BEFORE" HEAD -- apps | cut -d/ -f2 | sort -u)
+          fi
+          echo "apps=$(printf '%s\n' $apps | jq -Rnc '[inputs | select(length > 0)]')" >> "$GITHUB_OUTPUT"
+
+  deploy:
+    needs: changes
+    if: needs.changes.outputs.apps != '[]' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJSON(needs.changes.outputs.apps) }}
+    concurrency:
+      group: deploy-${{ matrix.app }}-${{ github.event.pull_request.number || github.ref }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: benouarets-dev/opngw-action@v1
+        with:
+          application: ${{ vars[format('OPNGW_APP_{0}', matrix.app)] }}
+          manifest: apps/${{ matrix.app }}/opngw.yaml

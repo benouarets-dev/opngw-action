@@ -1,0 +1,30 @@
+# opngw builds the application from its connected repository: pushes to main deploy production,
+# pull requests get a preview with a comment, closed pull requests lose it.
+name: deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+
+permissions:
+  contents: read
+  id-token: write
+  pull-requests: write
+
+jobs:
+  deploy:
+    # Forks get no ID token.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    concurrency:
+      group: deploy-${{ github.event.pull_request.number || github.ref }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: opngw
+        uses: benouarets-dev/opngw-action@v1
+        with:
+          application: ${{ vars.OPNGW_APPLICATION }}
+      - run: echo "Deployed to ${{ steps.opngw.outputs.url }}"

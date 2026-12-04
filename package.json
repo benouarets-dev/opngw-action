@@ -1,0 +1,38 @@
+{
+  "name": "opngw-action",
+  "version": "1.0.0",
+  "private": true,
+  "description": "GitHub Action: deploy to opngw from GitHub Actions with OIDC, open and close pull request previews",
+  "license": "MIT",
+  "type": "module",
+  "packageManager": "pnpm@11.17.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/benouarets-dev/opngw-action.git"
+  },
+  "homepage": "https://developers.opngw.com/developers/github-actions",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json && ncc build lib/index.js -o dist --license licenses.txt --minify",
+    "typecheck": "tsc -p tsconfig.json",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@actions/core": "^3.0.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^26.6.11",
+    "@vercel/ncc": "^0.45.0",
+    "eslint": "^10.16.0",
+    "prettier": "^3.10.2",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^5.1.2"
+  }
+}

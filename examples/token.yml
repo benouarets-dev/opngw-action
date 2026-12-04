@@ -1,0 +1,20 @@
+# Without OIDC (e.g. a self-hosted runner that cannot reach GitHub's token service): a management
+# token with config:deploy, stored as the secret OPNGW_TOKEN. The application may be named.
+name: deploy
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: benouarets-dev/opngw-action@v1
+        with:
+          application: acme/production/shop
+          token: ${{ secrets.OPNGW_TOKEN }}

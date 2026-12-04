@@ -1,0 +1,87 @@
+name: opngw deploy
+description: >-
+  Deploy an application to opngw from GitHub Actions without stored secrets (GitHub OIDC), open a
+  preview per pull request and remove it when the pull request closes.
+author: opngw
+branding:
+  icon: upload-cloud
+  color: blue
+
+inputs:
+  server:
+    description: >-
+      Console origin of the opngw installation (the audience of the GitHub ID token), without a
+      trailing slash.
+    required: false
+    default: https://app.opngw.com
+  application:
+    description: >-
+      The application: its id (UUID, required with OIDC; Application › Settings › "Deploy from
+      GitHub Actions" shows it), or `<tenant>/<name>` / `<organization>/<tenant>/<name>` with a
+      `token`.
+    required: true
+  manifest:
+    description: >-
+      Path of opngw.yaml. Deploys push it first when the application has no connected repository
+      and the file differs from the stored manifest. Empty: never push a manifest.
+    required: false
+    default: opngw.yaml
+  environment:
+    description: Environment to deploy on pushes (mode deploy).
+    required: false
+    default: production
+  mode:
+    description: >-
+      auto (push and other events: deploy; pull_request opened, synchronize, reopened,
+      ready_for_review: preview; pull_request closed: cleanup), deploy, preview or cleanup.
+    required: false
+    default: auto
+  images:
+    description: >-
+      Ready images by component, one `component=registry/name@sha256:…` per line (or comma
+      separated). Components without one are built by opngw from the connected repository.
+    required: false
+    default: ""
+  token:
+    description: >-
+      Fallback for runs without OIDC: a management token (opngw_pat_…) or CLI login token
+      (opngw_rt_…) with config:deploy. Leave empty to use the GitHub ID token
+      (permissions: id-token: write).
+    required: false
+    default: ""
+  wait:
+    description: >-
+      Follow the deployment until it succeeded, failed or was superseded, with the build output in
+      the log. false: start it and finish.
+    required: false
+    default: "true"
+  timeout:
+    description: Minutes to wait for the deployment with wait.
+    required: false
+    default: "30"
+  comment:
+    description: >-
+      Post or update one comment on the pull request with the preview address (needs
+      permissions: pull-requests: write for github-token).
+    required: false
+    default: "true"
+  github-token:
+    description: Token for the pull request comment.
+    required: false
+    default: ${{ github.token }}
+
+outputs:
+  deployment-id:
+    description: Id of the deployment (production or preview); empty for cleanup.
+  status:
+    description: Last known status of the deployment (succeeded, failed, superseded, or the status when wait is false).
+  environment:
+    description: Environment that was deployed (the preview environment, e.g. production-pr-12, for previews).
+  url:
+    description: First address of the deployed environment.
+  preview-url:
+    description: First address of the pull request's preview (previews only).
+
+runs:
+  using: node24
+  main: dist/index.js
